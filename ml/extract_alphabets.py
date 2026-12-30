@@ -8,6 +8,7 @@ Supports two input modes:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import sys
 from pathlib import Path
 
@@ -23,7 +24,7 @@ from ml.landmarks import create_hand_landmarker, extract_from_task_result, norma
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
 
-def extract_from_images(input_dir: Path, max_per_class: int | None = None) -> tuple[np.ndarray, np.ndarray, list[str]]:
+def extract_from_images(input_dir: Path, max_per_class: int | None = None, max_side: int = 768) -> tuple[np.ndarray, np.ndarray, list[str]]:
     import cv2
 
     class_dirs = sorted([d for d in input_dir.iterdir() if d.is_dir()])
@@ -33,6 +34,8 @@ def extract_from_images(input_dir: Path, max_per_class: int | None = None) -> tu
     labels = [d.name for d in class_dirs]
     features: list[np.ndarray] = []
     targets: list[int] = []
+    seen_hashes: set[str] = set()
+    total_dupes = 0
 
     landmarker, mp = create_hand_landmarker(mode="IMAGE", num_hands=2, min_confidence=0.35)
     try:
@@ -42,10 +45,26 @@ def extract_from_images(input_dir: Path, max_per_class: int | None = None) -> tu
                 img_files = img_files[:max_per_class]
 
             kept = 0
+            dupes = 0
             for img_path in img_files:
-                bgr = cv2.imread(str(img_path))
+                raw_bytes = img_path.read_bytes()
+                digest = hashlib.md5(raw_bytes).hexdigest()
+                if digest in seen_hashes:
+                    dupes += 1
+                    total_dupes += 1
+                    continue
+                seen_hashes.add(digest)
+
+                arr = np.frombuffer(raw_bytes, dtype=np.uint8)
+                bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
                 if bgr is None:
                     continue
+
+                h, w = bgr.shape[:2]
+                if max(h, w) > max_side:
+                    scale = max_side / max(h, w)
+                    bgr = cv2.resize(bgr, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+
                 rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
                 mp_img = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
                 results = landmarker.detect(mp_img)
@@ -56,9 +75,15 @@ def extract_from_images(input_dir: Path, max_per_class: int | None = None) -> tu
                 targets.append(class_idx)
                 kept += 1
 
-            print(f"[{class_idx + 1:2d}/{len(class_dirs)}] {class_dir.name}: kept {kept}/{len(img_files)} samples")
+            print(
+                f"[{class_idx + 1:2d}/{len(class_dirs)}] {class_dir.name}: "
+                f"kept {kept}/{len(img_files) - dupes} unique (skipped {dupes} dupes)"
+            )
     finally:
         landmarker.close()
+
+    if total_dupes:
+        print(f"Total exact duplicate images skipped: {total_dupes}")
 
     if not features:
         raise RuntimeError("No hand landmarks detected in any image!")

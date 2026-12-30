@@ -1,0 +1,10 @@
+{
+  "task": "alphabet",
+  "num_classes": 26,
+  "train_samples": 652,
+  "val_samples": 140,
+  "test_samples": 140,
+  "best_val_acc": 0.9429,
+  "test_acc": 0.9286,
+  "macro_f1": 0.9318
+}
