@@ -1,0 +1,48 @@
+# Python
+venv/
+.venv/
+.env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Datasets & Heavy Artifacts
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+*.zip
+*.tar.gz
+*.mp4
+*.mov
+*.avi
+*.npy
+*.npz
+*.parquet
+
+# Models (keep labels/metrics json optional, ignore weights)
+*.keras
+*.h5
+*.pth
+*.pt
+*.onnx
+*.task
+
+# Legacy archive
+legacy/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

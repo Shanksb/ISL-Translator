@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #020617;
+  background-image:
+    radial-gradient(ellipse 70% 50% at 50% -10%, rgba(20, 184, 166, 0.14), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 85% 90%, rgba(56, 189, 248, 0.08), transparent 65%);
+  min-height: 100vh;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+}

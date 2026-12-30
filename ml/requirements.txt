@@ -1,0 +1,6 @@
+numpy>=1.26.0
+torch>=2.2.0
+scikit-learn>=1.4.0
+mediapipe>=0.10.14
+opencv-python>=4.9.0
+pandas>=2.2.0
